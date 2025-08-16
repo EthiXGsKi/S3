@@ -1,7 +1,13 @@
-AWSTemplateFormatVersion: 2019-09-09
-Resorces:
+# Resources was corrected, The S3 type string wasn’t correct, and the BucketPolicy was defined outside Resources
+# Rev 1
+# 08-16-2025
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Static website bucket with public read (not recommended for prod without CloudFront)
+
+Resources:
   S3Bucket:
-    Type: 'AWS:S3:Bucket'
+    Type: AWS::S3::Bucket
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: false
@@ -13,34 +19,26 @@ Resorces:
         ErrorDocument: error.html
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
-BucketPolicy:
-    #Type: 'AWS::S3::BucketPolicy'
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
     Properties:
+      Bucket: !Ref S3Bucket
       PolicyDocument:
+        Version: '2012-10-17'
         Id: MyPolicy
-        Version: 2012-10-17
         Statement:
           - Sid: PublicReadForGetBucketObjects
             Effect: Allow
-            Principal: '*'
-            Action: 's3:GetObject'
-            Resource: !Join 
-              - ''
-              - - 'arn:aws:s3:::'
-                - !Ref S3Bucket
-                - /*
-      Bucket: !Ref S3Bucket
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub arn:aws:s3:::${S3Bucket}/*
+
 Outputs:
   WebsiteURL:
-    Value: !GetAtt 
-      - S3Bucket
-      - WebsiteURL
-    Description: URL for website hosted on S3
+    Description: URL for website hosted on S3 (HTTP website endpoint)
+    Value: !GetAtt S3Bucket.WebsiteURL
+
   S3BucketSecureURL:
-    Value: !Join 
-      - ''
-      - - 'https://'
-        - !GetAtt 
-          - S3Bucket
-          - DomainName
-    Description: Name of S3 bucket to hold website content
+    Description: HTTPS REST endpoint (not the website endpoint)
+    Value: !Sub https://${S3Bucket}.s3.${AWS::Region}.amazonaws.com
